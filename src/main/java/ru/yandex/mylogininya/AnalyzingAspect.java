@@ -72,7 +72,7 @@ public class AnalyzingAspect {
 
     static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        writer.println(str);
+        writer.print(str);
         writer.flush();
     };
 
@@ -120,6 +120,7 @@ public class AnalyzingAspect {
         printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
     }
     // grep -o "accessible: module java.base does not.*" output.txt | cut -d' ' -f6-7 | sort | uniq
+    // cat output.txt | grep -B 30 -A 10 "Caused by" | less
 
 //    @Before("execution(public * *(..))")
 //    public void logMethodArguments(JoinPoint joinPoint) {
