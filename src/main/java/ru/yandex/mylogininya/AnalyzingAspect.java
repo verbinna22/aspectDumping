@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 @Aspect
 public class AnalyzingAspect {
 
-    void scanObject(Object o, ThreeConsumer<Object, Integer, String> logger) {
+    void scanObject(Object o, FourConsumer<Object, Integer, String, Boolean> logger) {
         List<Object> subfields = new ArrayList<>();
         List<Integer> subfieldDepth = new ArrayList<>();
         List<String> fieldNames = new ArrayList<>();
@@ -30,7 +30,7 @@ public class AnalyzingAspect {
             Object current = subfields.remove(subfields.size() - 1);
             int depth = subfieldDepth.remove(subfieldDepth.size() - 1);
             String fieldName = fieldNames.remove(fieldNames.size() - 1);
-            logger.accept(current, depth, fieldName);
+            logger.accept(current, depth, fieldName, visited.containsKey(current));
             if (visited.containsKey(current) || current == null) {
                 continue;
             }
@@ -66,9 +66,9 @@ public class AnalyzingAspect {
     }
 
     void printObject(Object o, Consumer<String> printer) {
-        ThreeConsumer<Object, Integer, String> printerValue = (obj, depth, field) -> {
+        FourConsumer<Object, Integer, String, Boolean> printerValue = (obj, depth, field, isRepeated) -> {
             String objectString = Integer.toHexString(System.identityHashCode(obj));
-            printer.accept(field + " " + objectString + " " + depth + "\n");
+            printer.accept(field + " " + objectString + " " + depth + " " + ((isRepeated) ? "repeated" : "new") + "\n");
         };
         scanObject(o, printerValue);
     }
