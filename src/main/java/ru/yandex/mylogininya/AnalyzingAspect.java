@@ -83,14 +83,18 @@ public class AnalyzingAspect {
         }
     }
 
+    static final ThreadLocal<StringBuilder> log = new ThreadLocal<>();
     static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        writer.print(str);
-        writer.flush();
+        log.get().append(str);
+//        writer.print(str);
+//        writer.flush();
     };
 
     @Before("execution(public * *(..))")
     public void analyzeArgumentsBefore(JoinPoint joinPoint) {
+        log.get().setLength(0);
+
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         System.out.print("*");
         try {
@@ -143,6 +147,9 @@ public class AnalyzingAspect {
         printer.accept("RV\n");
         printObject(result, printer);
         printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
+
+        writer.print(log.get().toString());
+        writer.flush();
     }
     // grep -o "accessible: module java.base does not.*" output.txt | cut -d' ' -f6-7 | sort | uniq
     // cat output.txt | grep -B 30 -A 10 "Caused by" | less
