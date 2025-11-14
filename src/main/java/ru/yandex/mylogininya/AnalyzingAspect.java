@@ -8,6 +8,7 @@ import org.aspectj.lang.reflect.MethodSignature;
 
 import java.io.FileNotFoundException;
 import java.io.PrintWriter;
+import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -35,6 +36,18 @@ public class AnalyzingAspect {
             }
             visited.put(current, null);
             Class<?> cls = current.getClass();
+            if (cls.isArray()) {
+                if (!cls.getComponentType().isPrimitive()) {
+                    int length = Array.getLength(current);
+                    for (int i = 0; i < length; i++) {
+                        Object elem = Array.get(current, i);
+                        subfields.add(elem);
+                        subfieldDepth.add(depth + 1);
+                        fieldNames.add("[" + i + "]");
+                    }
+                }
+                continue;
+            }
             Field[] fields = cls.getDeclaredFields();
             for (Field field : fields) {
                 Class<?> type = field.getType();
@@ -79,7 +92,13 @@ public class AnalyzingAspect {
     @Before("execution(public * *(..))")
     public void analyzeArgumentsBefore(JoinPoint joinPoint) {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        String methodName = signature.getMethod().getName();
+        System.out.print("*");
+        try {
+            signature.getMethod();
+        } catch (NoClassDefFoundError e) {
+            System.out.println("ERR***" + signature); //
+        }
+        String methodName = signature.getName();
         String className = joinPoint.getSignature().getDeclaringTypeName();
         Object[] args = joinPoint.getArgs();
         printer.accept("-------------------------------\n");
@@ -100,8 +119,14 @@ public class AnalyzingAspect {
     @AfterReturning(pointcut = "execution(public * *(..))", returning = "result")
     public void analyzeArgumentsAfter(JoinPoint joinPoint, Object result) {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        String methodName = signature.getMethod().getName();
-        String className = joinPoint.getSignature().getDeclaringTypeName();
+        System.out.print("*");
+        try {
+            signature.getMethod();
+        } catch (NoClassDefFoundError e) {
+            System.out.println("ERR***" + signature); //
+        }
+        String methodName = signature.getName();
+        String className = signature.getDeclaringTypeName();
         Object[] args = joinPoint.getArgs();
         printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
         printer.accept("AFTER:\n");
