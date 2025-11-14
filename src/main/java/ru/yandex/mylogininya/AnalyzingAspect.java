@@ -18,32 +18,45 @@ import java.util.function.Consumer;
 @Aspect
 public class AnalyzingAspect {
 
-    void scanObject(Object o, FourConsumer<Object, Integer, String, Boolean> logger) {
+    void scanObject(Object o, ManyConsumer<Object, Integer, String, Boolean, String, String> logger) {
         List<Object> subfields = new ArrayList<>();
         List<Integer> subfieldDepth = new ArrayList<>();
         List<String> fieldNames = new ArrayList<>();
+        List<String> baseTypes = new ArrayList<>();
+        List<String> fieldTypes = new ArrayList<>();
         IdentityHashMap<Object, Boolean> visited = new IdentityHashMap<>();
         subfields.add(o);
         subfieldDepth.add(0);
         fieldNames.add("object");
+        baseTypes.add("-");
+        if (o == null) {
+            fieldTypes.add("-");
+        } else {
+            fieldTypes.add(o.getClass().getName());
+        }
         while (!subfields.isEmpty()) {
             Object current = subfields.remove(subfields.size() - 1);
             int depth = subfieldDepth.remove(subfieldDepth.size() - 1);
             String fieldName = fieldNames.remove(fieldNames.size() - 1);
-            logger.accept(current, depth, fieldName, visited.containsKey(current));
+            String baseType = baseTypes.remove(fieldNames.size() - 1);
+            String thisType = fieldTypes.remove(fieldNames.size() - 1);
+            logger.accept(current, depth, fieldName, visited.containsKey(current), baseType, thisType);
             if (visited.containsKey(current) || current == null) {
                 continue;
             }
             visited.put(current, null);
             Class<?> cls = current.getClass();
             if (cls.isArray()) {
-                if (!cls.getComponentType().isPrimitive()) {
+                Class<?> cmpType = cls.getComponentType();
+                if (!cmpType.isPrimitive()) {
                     int length = Array.getLength(current);
                     for (int i = 0; i < length; i++) {
                         Object elem = Array.get(current, i);
                         subfields.add(elem);
                         subfieldDepth.add(depth + 1);
                         fieldNames.add("[" + i + "]");
+                        baseTypes.add("-");
+                        fieldTypes.add("-");
                     }
                 }
                 continue;
@@ -54,9 +67,12 @@ public class AnalyzingAspect {
                 if (!type.isPrimitive() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     try {
                         field.setAccessible(true);
-                        subfields.add(field.get(current));
+                        Object subObj = field.get(current);
+                        subfields.add(subObj);
                         subfieldDepth.add(depth + 1);
                         fieldNames.add(field.getName());
+                        baseTypes.add(cls.getName());
+                        fieldTypes.add(type.getName());
                     } catch (IllegalAccessException e) {
                         throw new RuntimeException("incorrect use of reflection");
                     }
@@ -66,9 +82,9 @@ public class AnalyzingAspect {
     }
 
     void printObject(Object o, Consumer<String> printer) {
-        FourConsumer<Object, Integer, String, Boolean> printerValue = (obj, depth, field, isRepeated) -> {
+        ManyConsumer<Object, Integer, String, Boolean, String, String> printerValue = (obj, depth, field, isRepeated, baseType, thisType) -> {
             String objectString = Integer.toHexString(System.identityHashCode(obj));
-            printer.accept(field + " " + objectString + " " + depth + " " + ((isRepeated) ? "repeated" : "new") + "\n");
+            printer.accept(field + " " + objectString + " " + depth + " " + ((isRepeated) ? "repeated" : "new") + baseType + " " + thisType + "\n");
         };
         scanObject(o, printerValue);
     }
