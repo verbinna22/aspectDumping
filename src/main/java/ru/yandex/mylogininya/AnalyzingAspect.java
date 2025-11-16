@@ -4,6 +4,7 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
+import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 
 import java.io.FileNotFoundException;
@@ -29,11 +30,7 @@ public class AnalyzingAspect {
         subfieldDepth.add(0);
         fieldNames.add("object");
         baseTypes.add("-");
-        if (o == null) {
-            fieldTypes.add("-");
-        } else {
-            fieldTypes.add(o.getClass().getName());
-        }
+        fieldTypes.add("-");
         while (!subfields.isEmpty()) {
             Object current = subfields.remove(subfields.size() - 1);
             int depth = subfieldDepth.remove(subfieldDepth.size() - 1);
@@ -54,7 +51,7 @@ public class AnalyzingAspect {
                         Object elem = Array.get(current, i);
                         subfields.add(elem);
                         subfieldDepth.add(depth + 1);
-                        fieldNames.add("[" + i + "]");
+                        fieldNames.add("[*]");
                         baseTypes.add("-");
                         fieldTypes.add("-");
                     }
@@ -107,7 +104,12 @@ public class AnalyzingAspect {
 //        writer.flush();
     };
 
-    @Before("execution(public * *(..))")
+    @Pointcut("execution(public * *(..))) || " +
+            "execution(public String com.example.Service.method2(..)) || " +
+            "execution(public * com.example.Service.method3(*))")
+    public void specificMethods() {}
+
+    @Before("specificMethods()")
     public void analyzeArgumentsBefore(JoinPoint joinPoint) {
         log.get().setLength(0);
 
@@ -136,7 +138,7 @@ public class AnalyzingAspect {
         printer.accept("-------------------------------\n");
     }
 
-    @AfterReturning(pointcut = "execution(public * *(..))", returning = "result")
+    @AfterReturning(pointcut = "specificMethods()", returning = "result")
     public void analyzeArgumentsAfter(JoinPoint joinPoint, Object result) {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         System.out.print("*");
