@@ -106,11 +106,10 @@ public class AnalyzingAspect {
     static final HashMap<String, Integer> counterFuncs = new HashMap<>();
     static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        synchronized (lock) {
-            log.get().append(str);
-        }
-//        writer.print(str);
-//        writer.flush();
+        log.get().append(str);
+//      synchronized
+//      writer.print(str);
+//      writer.flush();
     };
 
     @Pointcut("execution(public * org.apache.logging.log4j.core.test.layout.Log4j2_1482_Test.loopingRun(..))" + " || " +
@@ -739,8 +738,10 @@ public class AnalyzingAspect {
         printObject(result, printer);
         printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
 
-        writer.print(log.get().toString());
-        writer.flush();
+        synchronized(lock) {
+            writer.print(log.get().toString());
+            writer.flush();
+        }
     }
     // grep -o "accessible: module java.base does not.*" output.txt | cut -d' ' -f6-7 | sort | uniq
     // cat output.txt | grep -B 30 -A 10 "Caused by" | less
