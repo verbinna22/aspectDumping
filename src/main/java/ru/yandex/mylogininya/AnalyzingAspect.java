@@ -1,10 +1,7 @@
 package ru.yandex.mylogininya;
 
 import org.aspectj.lang.JoinPoint;
-import org.aspectj.lang.annotation.AfterReturning;
-import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.annotation.Before;
-import org.aspectj.lang.annotation.Pointcut;
+import org.aspectj.lang.annotation.*;
 import org.aspectj.lang.reflect.MethodSignature;
 
 import java.io.FileNotFoundException;
@@ -102,15 +99,18 @@ public class AnalyzingAspect {
         }
     }
 
-    static final ThreadLocal<StringBuilder> log = new ThreadLocal<>();
+    static final ThreadLocal<ArrayList<StringBuilder>> log = new ThreadLocal<>();
     static final HashMap<String, Integer> counterFuncs = new HashMap<>();
     static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        log.get().append(str);
+        ArrayList<StringBuilder> als = log.get();
+        als.get(als.size() - 1).append(str);
 //      synchronized
 //      writer.print(str);
 //      writer.flush();
     };
+
+    static final int CALLS_VIEWED = 3;
 
     @Pointcut("execution(public * org.apache.logging.log4j.core.test.layout.Log4j2_1482_Test.loopingRun(..))" + " || " +
 "execution(public * org.apache.logging.log4j.message.MapMessage.put(..))" + " || " +
@@ -665,9 +665,14 @@ public class AnalyzingAspect {
     @Before("specificMethods()")
     public void analyzeArgumentsBefore(JoinPoint joinPoint) {
         if (log.get() == null) {
-            log.set(new StringBuilder());
+            log.set(new ArrayList<>());
+            log.get().add(new StringBuilder());
         } else {
-            log.get().setLength(0);
+            ArrayList<StringBuilder> a = log.get();
+            if (a.size() > CALLS_VIEWED) {
+                a.clear();
+            }
+            a.add(new StringBuilder());
         }
 
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
@@ -702,10 +707,22 @@ public class AnalyzingAspect {
         printer.accept("-------------------------------\n");
     }
 
+    @AfterThrowing(pointcut = "specificMethods()", throwing = "ex")
+    public void analyzeAfterThrowing(JoinPoint joinPoint, Exception ex) {
+        if (log.get().isEmpty()) {
+            return;
+        }
+        ArrayList<StringBuilder> a = log.get();
+        a.remove(a.size() - 1);
+    }
+
     @AfterReturning(pointcut = "specificMethods()", returning = "result")
     public void analyzeArgumentsAfter(JoinPoint joinPoint, Object result) {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
 //        System.out.print("*");
+        if (log.get().isEmpty()) {
+            return;
+        }
         try {
             signature.getMethod();
         } catch (NoClassDefFoundError e) {
@@ -739,8 +756,10 @@ public class AnalyzingAspect {
         printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
 
         synchronized(lock) {
-            writer.print(log.get().toString());
+            ArrayList<StringBuilder> a = log.get();
+            writer.print(a.get(a.size() - 1).toString());
             writer.flush();
+            a.remove(a.size() - 1);
         }
     }
     // grep -o "accessible: module java.base does not.*" output.txt | cut -d' ' -f6-7 | sort | uniq
