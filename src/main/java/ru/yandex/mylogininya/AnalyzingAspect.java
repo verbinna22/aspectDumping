@@ -90,7 +90,8 @@ public class AnalyzingAspect {
         }
 
         if (s.length() - len > 50 * 800) { // ~ 800 lines
-            s.setLength(len);
+            s.setLength(len - 1);
+            s.append(" were cut\n");
         }
     }
 
@@ -116,7 +117,7 @@ public class AnalyzingAspect {
     static final HashMap<String, Integer> counterFuncs = new HashMap<>();
     static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        ArrayList<StringBuilder> als = log.get();
+        ArrayList<StringBuilder> als = log.get(); // TODO: problems here?
         als.get(als.size() - 1).append(str);
 //      synchronized
 //      writer.print(str);
@@ -706,7 +707,7 @@ public class AnalyzingAspect {
                 }
             }
 
-            printer.accept("-------------------------------" + log.get().size() + "\n");
+            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + "\n");
             printer.accept("BEFORE:\n");
             printer.accept(classMethodStr);
             Object target = joinPoint.getTarget();
@@ -718,7 +719,7 @@ public class AnalyzingAspect {
                 i++;
                 printObject(o, printer);
             }
-            printer.accept("-------------------------------" + log.get().size() + "\n"); // TODO
+            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + "\n"); // TODO
         } catch (Exception e) {
             log.get().clear();
             throw e;
@@ -758,7 +759,7 @@ public class AnalyzingAspect {
                 counterFuncs.compute(classMethodStr, (k, v) -> (v == null) ? 1 : v + 1);
             }
 
-            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + "\n");
+            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + "\n");
             printer.accept("AFTER:\n");
             printer.accept(classMethodStr);
             Object target = joinPoint.getTarget();
@@ -772,7 +773,7 @@ public class AnalyzingAspect {
             }
             printer.accept("RV\n");
             printObject(result, printer);
-            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + "\n");
+            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + "\n");
 
             synchronized (lock) {
                 ArrayList<StringBuilder> a = log.get();
