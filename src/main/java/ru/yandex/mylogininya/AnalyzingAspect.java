@@ -1,6 +1,7 @@
 package ru.yandex.mylogininya;
 
 import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.*;
 import org.aspectj.lang.reflect.MethodSignature;
 
@@ -21,9 +22,7 @@ public class AnalyzingAspect {
 
     static final Object lock = new Object();
 
-    void scanObject(Object o, ManyConsumer<Object, Integer, String, Boolean, String, String> logger) {
-        ArrayList<StringBuilder> a = log.get();
-        StringBuilder s = a.get(a.size() - 1);
+    void scanObject(Object o, ManyConsumer<Object, Integer, String, Boolean, String, String> logger, StringBuilder s) {
         int len = 0;
 
         List<Object> subfields = new ArrayList<>();
@@ -93,24 +92,23 @@ public class AnalyzingAspect {
         }
     }
 
-    void printObject(Object o, Consumer<String> printer) {
+    void printObject(Object o, Consumer<String> printer, StringBuilder s) {
         ManyConsumer<Object, Integer, String, Boolean, String, String> printerValue = (obj, depth, field, isRepeated, baseType, thisType) -> {
             String objectString = Integer.toHexString(System.identityHashCode(obj));
             printer.accept(field + " " + objectString + " " + depth + " " + ((isRepeated) ? "repeated" : "new") + " " + baseType + " " + thisType + "\n");
         };
-        scanObject(o, printerValue);
+        scanObject(o, printerValue, s);
     }
 
-    static final ThreadLocal<ArrayList<StringBuilder>> log = new ThreadLocal<>();
     static final HashMap<String, Integer> counterFuncs = new HashMap<>();
-    static Consumer<String> printer = str -> {
+//    static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        ArrayList<StringBuilder> als = log.get();
-        als.get(als.size() - 1).append(str);
+//        ArrayList<StringBuilder> als = log.get();
+//        als.get(als.size() - 1).append(str);
 //      synchronized
 //      writer.print(str);
 //      writer.flush();
-    };
+//    };
 
     static final int CALLS_VIEWED = 3;
 
@@ -664,125 +662,192 @@ public class AnalyzingAspect {
 
     final static int MAX_FUN_RECORDS = 20;
 
-    @Before("specificMethods()")
-    public void analyzeArgumentsBefore(JoinPoint joinPoint) {
-        if (log.get() == null) {
-            log.set(new ArrayList<>());
-            log.get().add(new StringBuilder());
-        } else {
-            ArrayList<StringBuilder> a = log.get();
-            if (a.size() > CALLS_VIEWED) {
-                a.clear();
-            }
-            a.add(new StringBuilder());
-        }
+//    @Before("specificMethods()")
+//    public void analyzeArgumentsBefore(JoinPoint joinPoint) {
+//        if (log.get() == null) {
+//            log.set(new ArrayList<>());
+//            log.get().add(new StringBuilder());
+//        } else {
+//            ArrayList<StringBuilder> a = log.get();
+//            if (a.size() > CALLS_VIEWED) {
+//                a.clear();
+//            }
+//            a.add(new StringBuilder());
+//        }
+//
+//        try {
+//            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+////        System.out.print("*");
+//            try {
+//                signature.getMethod();
+//            } catch (NoClassDefFoundError e) {
+//                System.out.println("ERR***" + signature); //
+//            }
+//            String methodName = signature.getName();
+//            String className = joinPoint.getSignature().getDeclaringTypeName();
+//            Object[] args = joinPoint.getArgs();
+//            String classMethodStr = className + "::" + methodName + "\n";
+//            synchronized (lock) {
+//                if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
+//                    return;
+//                }
+//            }
+//
+//            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
+//            printer.accept("BEFORE:\n");
+//            printer.accept(classMethodStr);
+//            Object target = joinPoint.getTarget();
+//            printer.accept("this\n");
+//            printObject(target, printer);
+//            int i = 0;
+//            for (Object o : args) {
+//                printer.accept(i + "\n");
+//                i++;
+//                printObject(o, printer);
+//            }
+//            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n"); // TODO
+//        } catch (Exception e) {
+//            log.get().clear();
+//            throw e;
+//        }
+//    }
+//
+//    @AfterThrowing(pointcut = "specificMethods()", throwing = "ex")
+//    public void analyzeAfterThrowing(JoinPoint joinPoint, Exception ex) {
+//        if (log.get().isEmpty()) {
+//            return;
+//        }
+//        ArrayList<StringBuilder> a = log.get();
+//        a.remove(a.size() - 1);
+//    }
+//
+//    @AfterReturning(pointcut = "specificMethods()", returning = "result")
+//    public void analyzeArgumentsAfter(JoinPoint joinPoint, Object result) {
+//        try {
+//            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+////        System.out.print("*");
+//            if (log.get().isEmpty()) {
+//                return;
+//            }
+//            try {
+//                signature.getMethod();
+//            } catch (NoClassDefFoundError e) {
+//                System.out.println("ERR***" + signature); //
+//            }
+//            String methodName = signature.getName();
+//            String className = signature.getDeclaringTypeName();
+//            Object[] args = joinPoint.getArgs();
+//            String classMethodStr = className + "::" + methodName + "\n";
+//            synchronized (lock) {
+//                if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
+//                    return;
+//                }
+//                counterFuncs.compute(classMethodStr, (k, v) -> (v == null) ? 1 : v + 1);
+//            }
+//
+//            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
+//            printer.accept("AFTER:\n");
+//            printer.accept(classMethodStr);
+//            Object target = joinPoint.getTarget();
+//            printer.accept("this\n");
+//            printObject(target, printer);
+//            int i = 0;
+//            for (Object o : args) {
+//                printer.accept(i + "\n");
+//                i++;
+//                printObject(o, printer);
+//            }
+//            printer.accept("RV\n");
+//            printObject(result, printer);
+//            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
+//
+//            synchronized (lock) {
+//                ArrayList<StringBuilder> a = log.get();
+//                try (PrintWriter w = new PrintWriter(new FileWriter("/mnt/data/MyOwnFolder/learning/p_algo/aspectAdd/aspectAdd/aspectDump/dump" + ProcessHandle.current().pid() + ".txt", true))) {
+//                    w.print(a.get(a.size() - 1).toString());
+//                    w.print("EOL\n"); // TODO
+//                    for (int j = 0; j < a.size(); ++j) {
+//                        w.println("" + j);
+//                        w.print(a.get(j).toString());
+//                    }
+//                    w.print("EDBG\n");
+//                    w.flush();
+//                } catch (Exception e) {
+//                    throw new RuntimeException(e);
+//                }
+//                a.remove(a.size() - 1);
+//            }
+//        } catch (Exception e) {
+//            log.get().clear();
+//            throw e;
+//        }
+//    }
 
-        try {
-            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+    @Around("execution(* com.example.service.*.*(..))")
+    public Object analyzeAround(ProceedingJoinPoint joinPoint) throws Throwable {
+        StringBuilder dump = new StringBuilder();
+
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
 //        System.out.print("*");
-            try {
-                signature.getMethod();
-            } catch (NoClassDefFoundError e) {
-                System.out.println("ERR***" + signature); //
-            }
-            String methodName = signature.getName();
-            String className = joinPoint.getSignature().getDeclaringTypeName();
-            Object[] args = joinPoint.getArgs();
-            String classMethodStr = className + "::" + methodName + "\n";
-            synchronized (lock) {
-                if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
-                    return;
-                }
-            }
-
-            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
-            printer.accept("BEFORE:\n");
-            printer.accept(classMethodStr);
-            Object target = joinPoint.getTarget();
-            printer.accept("this\n");
-            printObject(target, printer);
-            int i = 0;
-            for (Object o : args) {
-                printer.accept(i + "\n");
-                i++;
-                printObject(o, printer);
-            }
-            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n"); // TODO
-        } catch (Exception e) {
-            log.get().clear();
-            throw e;
-        }
-    }
-
-    @AfterThrowing(pointcut = "specificMethods()", throwing = "ex")
-    public void analyzeAfterThrowing(JoinPoint joinPoint, Exception ex) {
-        if (log.get().isEmpty()) {
-            return;
-        }
-        ArrayList<StringBuilder> a = log.get();
-        a.remove(a.size() - 1);
-    }
-
-    @AfterReturning(pointcut = "specificMethods()", returning = "result")
-    public void analyzeArgumentsAfter(JoinPoint joinPoint, Object result) {
-        try {
-            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-//        System.out.print("*");
-            if (log.get().isEmpty()) {
-                return;
-            }
-            try {
-                signature.getMethod();
-            } catch (NoClassDefFoundError e) {
-                System.out.println("ERR***" + signature); //
-            }
-            String methodName = signature.getName();
-            String className = signature.getDeclaringTypeName();
-            Object[] args = joinPoint.getArgs();
-            String classMethodStr = className + "::" + methodName + "\n";
-            synchronized (lock) {
-                if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
-                    return;
-                }
+        String methodName = signature.getName();
+        String className = joinPoint.getSignature().getDeclaringTypeName();
+        Object[] args = joinPoint.getArgs();
+        String classMethodStr = className + "::" + methodName + "\n";
+        boolean needLog = true;
+        synchronized (lock) {
+            if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
+                needLog = false;
+            } else {
                 counterFuncs.compute(classMethodStr, (k, v) -> (v == null) ? 1 : v + 1);
             }
+        }
 
-            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
-            printer.accept("AFTER:\n");
-            printer.accept(classMethodStr);
+        if (needLog) {
+            dump.append("-------------------------------" + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
+            dump.append("BEFORE:\n");
+            dump.append(classMethodStr);
             Object target = joinPoint.getTarget();
-            printer.accept("this\n");
-            printObject(target, printer);
+            dump.append("this\n");
+            printObject(target, dump::append, dump);
             int i = 0;
             for (Object o : args) {
-                printer.accept(i + "\n");
+                dump.append(i + "\n");
                 i++;
-                printObject(o, printer);
+                printObject(o, dump::append, dump);
             }
-            printer.accept("RV\n");
-            printObject(result, printer);
-            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
+            dump.append("-------------------------------" + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n"); // TODO
+        }
+
+        Object result = joinPoint.proceed();
+
+        if (needLog) {
+            Object[] argsAfter = joinPoint.getArgs();
+            dump.append("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
+            dump.append("AFTER:\n");
+            dump.append(classMethodStr);
+            Object target = joinPoint.getTarget();
+            dump.append("this\n");
+            printObject(target, str -> dump.append(str), dump);
+            int i = 0;
+            for (Object o : argsAfter) {
+                dump.append(i + "\n");
+                i++;
+                printObject(o, dump::append, dump);
+            }
+            dump.append("RV\n");
+            printObject(result, dump::append, dump);
+            dump.append("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
 
             synchronized (lock) {
-                ArrayList<StringBuilder> a = log.get();
                 try (PrintWriter w = new PrintWriter(new FileWriter("/mnt/data/MyOwnFolder/learning/p_algo/aspectAdd/aspectAdd/aspectDump/dump" + ProcessHandle.current().pid() + ".txt", true))) {
-                    w.print(a.get(a.size() - 1).toString());
-                    w.print("EOL\n"); // TODO
-                    for (int j = 0; j < a.size(); ++j) {
-                        w.println("" + j);
-                        w.print(a.get(j).toString());
-                    }
-                    w.print("EDBG\n");
+                    w.print(dump.toString());
                     w.flush();
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
-                a.remove(a.size() - 1);
             }
-        } catch (Exception e) {
-            log.get().clear();
-            throw e;
         }
+        return result;
     }
     // grep -o "accessible: module java.base does not.*" output.txt | cut -d' ' -f6-7 | sort | uniq
     // cat output.txt | grep -B 30 -A 10 "Caused by" | less
