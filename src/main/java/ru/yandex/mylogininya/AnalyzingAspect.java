@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 @Aspect
@@ -91,7 +90,6 @@ public class AnalyzingAspect {
 
         if (s.length() - len > 50 * 800) { // ~ 800 lines
             s.setLength(len - 1);
-            s.append(" were cut\n");
         }
     }
 
@@ -103,21 +101,11 @@ public class AnalyzingAspect {
         scanObject(o, printerValue);
     }
 
-    static PrintWriter writer;
-
-    static {
-        try {
-            writer = new PrintWriter(new FileWriter("/mnt/data/MyOwnFolder/learning/p_algo/aspectAdd/aspectAdd/aspectDump.txt", true));
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     static final ThreadLocal<ArrayList<StringBuilder>> log = new ThreadLocal<>();
     static final HashMap<String, Integer> counterFuncs = new HashMap<>();
     static Consumer<String> printer = str -> {
 //        System.out.println(str);
-        ArrayList<StringBuilder> als = log.get(); // TODO: problems here?
+        ArrayList<StringBuilder> als = log.get();
         als.get(als.size() - 1).append(str);
 //      synchronized
 //      writer.print(str);
@@ -707,7 +695,7 @@ public class AnalyzingAspect {
                 }
             }
 
-            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + "\n");
+            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
             printer.accept("BEFORE:\n");
             printer.accept(classMethodStr);
             Object target = joinPoint.getTarget();
@@ -719,7 +707,7 @@ public class AnalyzingAspect {
                 i++;
                 printObject(o, printer);
             }
-            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + "\n"); // TODO
+            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n"); // TODO
         } catch (Exception e) {
             log.get().clear();
             throw e;
@@ -759,7 +747,7 @@ public class AnalyzingAspect {
                 counterFuncs.compute(classMethodStr, (k, v) -> (v == null) ? 1 : v + 1);
             }
 
-            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + "\n");
+            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
             printer.accept("AFTER:\n");
             printer.accept(classMethodStr);
             Object target = joinPoint.getTarget();
@@ -773,12 +761,16 @@ public class AnalyzingAspect {
             }
             printer.accept("RV\n");
             printObject(result, printer);
-            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + "\n");
+            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
 
             synchronized (lock) {
                 ArrayList<StringBuilder> a = log.get();
-                writer.print(a.get(a.size() - 1).toString());
-                writer.flush();
+                try (PrintWriter w = new PrintWriter(new FileWriter("/mnt/data/MyOwnFolder/learning/p_algo/aspectAdd/aspectAdd/aspectDump/dump" + ProcessHandle.current().pid() + ".txt", true))) {
+                    w.print(a.get(a.size() - 1).toString());
+                    w.flush();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
                 a.remove(a.size() - 1);
             }
         } catch (Exception e) {
