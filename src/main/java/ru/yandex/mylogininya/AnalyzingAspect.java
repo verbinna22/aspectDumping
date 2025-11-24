@@ -89,7 +89,7 @@ public class AnalyzingAspect {
         }
 
         if (s.length() - len > 50 * 800) { // ~ 800 lines
-            s.setLength(len - 1);
+            s.setLength(len);
         }
     }
 
@@ -767,6 +767,12 @@ public class AnalyzingAspect {
                 ArrayList<StringBuilder> a = log.get();
                 try (PrintWriter w = new PrintWriter(new FileWriter("/mnt/data/MyOwnFolder/learning/p_algo/aspectAdd/aspectAdd/aspectDump/dump" + ProcessHandle.current().pid() + ".txt", true))) {
                     w.print(a.get(a.size() - 1).toString());
+                    w.print("EOL\n"); // TODO
+                    for (int j = 0; j < a.size(); ++j) {
+                        w.println("" + j);
+                        w.print(a.get(j).toString());
+                    }
+                    w.print("EDBG\n");
                     w.flush();
                 } catch (Exception e) {
                     throw new RuntimeException(e);
