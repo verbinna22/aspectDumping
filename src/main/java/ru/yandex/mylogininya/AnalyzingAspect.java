@@ -1,13 +1,10 @@
 package ru.yandex.mylogininya;
 
-import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.*;
 import org.aspectj.lang.reflect.MethodSignature;
 
-import java.io.FileNotFoundException;
 import java.io.FileWriter;
-import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
@@ -101,16 +98,6 @@ public class AnalyzingAspect {
     }
 
     static final HashMap<String, Integer> counterFuncs = new HashMap<>();
-//    static Consumer<String> printer = str -> {
-//        System.out.println(str);
-//        ArrayList<StringBuilder> als = log.get();
-//        als.get(als.size() - 1).append(str);
-//      synchronized
-//      writer.print(str);
-//      writer.flush();
-//    };
-
-    static final int CALLS_VIEWED = 3;
 
     @Pointcut("execution(public * org.apache.logging.log4j.core.test.layout.Log4j2_1482_Test.loopingRun(..))" + " || " +
 "execution(public * org.apache.logging.log4j.message.MapMessage.put(..))" + " || " +
@@ -662,127 +649,6 @@ public class AnalyzingAspect {
 
     final static int MAX_FUN_RECORDS = 20;
 
-//    @Before("specificMethods()")
-//    public void analyzeArgumentsBefore(JoinPoint joinPoint) {
-//        if (log.get() == null) {
-//            log.set(new ArrayList<>());
-//            log.get().add(new StringBuilder());
-//        } else {
-//            ArrayList<StringBuilder> a = log.get();
-//            if (a.size() > CALLS_VIEWED) {
-//                a.clear();
-//            }
-//            a.add(new StringBuilder());
-//        }
-//
-//        try {
-//            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-////        System.out.print("*");
-//            try {
-//                signature.getMethod();
-//            } catch (NoClassDefFoundError e) {
-//                System.out.println("ERR***" + signature); //
-//            }
-//            String methodName = signature.getName();
-//            String className = joinPoint.getSignature().getDeclaringTypeName();
-//            Object[] args = joinPoint.getArgs();
-//            String classMethodStr = className + "::" + methodName + "\n";
-//            synchronized (lock) {
-//                if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
-//                    return;
-//                }
-//            }
-//
-//            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
-//            printer.accept("BEFORE:\n");
-//            printer.accept(classMethodStr);
-//            Object target = joinPoint.getTarget();
-//            printer.accept("this\n");
-//            printObject(target, printer);
-//            int i = 0;
-//            for (Object o : args) {
-//                printer.accept(i + "\n");
-//                i++;
-//                printObject(o, printer);
-//            }
-//            printer.accept("-------------------------------" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n"); // TODO
-//        } catch (Exception e) {
-//            log.get().clear();
-//            throw e;
-//        }
-//    }
-//
-//    @AfterThrowing(pointcut = "specificMethods()", throwing = "ex")
-//    public void analyzeAfterThrowing(JoinPoint joinPoint, Exception ex) {
-//        if (log.get().isEmpty()) {
-//            return;
-//        }
-//        ArrayList<StringBuilder> a = log.get();
-//        a.remove(a.size() - 1);
-//    }
-//
-//    @AfterReturning(pointcut = "specificMethods()", returning = "result")
-//    public void analyzeArgumentsAfter(JoinPoint joinPoint, Object result) {
-//        try {
-//            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-////        System.out.print("*");
-//            if (log.get().isEmpty()) {
-//                return;
-//            }
-//            try {
-//                signature.getMethod();
-//            } catch (NoClassDefFoundError e) {
-//                System.out.println("ERR***" + signature); //
-//            }
-//            String methodName = signature.getName();
-//            String className = signature.getDeclaringTypeName();
-//            Object[] args = joinPoint.getArgs();
-//            String classMethodStr = className + "::" + methodName + "\n";
-//            synchronized (lock) {
-//                if (counterFuncs.getOrDefault(classMethodStr, 0) >= MAX_FUN_RECORDS) {
-//                    return;
-//                }
-//                counterFuncs.compute(classMethodStr, (k, v) -> (v == null) ? 1 : v + 1);
-//            }
-//
-//            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
-//            printer.accept("AFTER:\n");
-//            printer.accept(classMethodStr);
-//            Object target = joinPoint.getTarget();
-//            printer.accept("this\n");
-//            printObject(target, printer);
-//            int i = 0;
-//            for (Object o : args) {
-//                printer.accept(i + "\n");
-//                i++;
-//                printObject(o, printer);
-//            }
-//            printer.accept("RV\n");
-//            printObject(result, printer);
-//            printer.accept("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" + log.get().size() + " " + Thread.currentThread().getId() + " " + ProcessHandle.current().pid() + "\n");
-//
-//            synchronized (lock) {
-//                ArrayList<StringBuilder> a = log.get();
-//                try (PrintWriter w = new PrintWriter(new FileWriter("/mnt/data/MyOwnFolder/learning/p_algo/aspectAdd/aspectAdd/aspectDump/dump" + ProcessHandle.current().pid() + ".txt", true))) {
-//                    w.print(a.get(a.size() - 1).toString());
-//                    w.print("EOL\n"); // TODO
-//                    for (int j = 0; j < a.size(); ++j) {
-//                        w.println("" + j);
-//                        w.print(a.get(j).toString());
-//                    }
-//                    w.print("EDBG\n");
-//                    w.flush();
-//                } catch (Exception e) {
-//                    throw new RuntimeException(e);
-//                }
-//                a.remove(a.size() - 1);
-//            }
-//        } catch (Exception e) {
-//            log.get().clear();
-//            throw e;
-//        }
-//    }
-
     @Around("specificMethods()")
     public Object analyzeAround(ProceedingJoinPoint joinPoint) throws Throwable {
         StringBuilder dump = new StringBuilder();
@@ -851,93 +717,4 @@ public class AnalyzingAspect {
     }
     // grep -o "accessible: module java.base does not.*" output.txt | cut -d' ' -f6-7 | sort | uniq
     // cat output.txt | grep -B 30 -A 10 "Caused by" | less
-
-//    @Before("execution(public * *(..))")
-//    public void logMethodArguments(JoinPoint joinPoint) {
-//        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-//        String methodName = signature.getMethod().getName();
-//        String className = joinPoint.getSignature().getDeclaringTypeName();
-//        if (joinPoint.getTarget() == null) {
-//            className = "";
-//        } else {
-//            className = joinPoint.getTarget().getClass().getSimpleName();
-//        }
-//        Object[] args = joinPoint.getArgs();
-
-//        System.out.println("=== METHOD CALL ===");
-//        System.out.println("Class: " + className);
-//        System.out.println("Method: " + methodName);
-
-//        if (args.length == 0) {
-//            System.out.println("Arguments: None");
-//        } else {
-//            System.out.println("Arguments (" + args.length + "):");
-//            String[] parameterNames = signature.getParameterNames();
-//            for (int i = 0; i < args.length; i++) {
-//                String paramName = (parameterNames != null && i < parameterNames.length)
-//                        ? parameterNames[i] : "arg" + i;
-//                System.out.println("  " + paramName + " = " + formatArgument(args[i]));
-//            }
-//        }
-//        System.out.println("===================");
-//    }
-
-//    private String formatArgument(Object arg) {
-//        if (arg == null) {
-//            return "null";
-//        }
-//
-//        // Для массивов
-//        if (arg.getClass().isArray()) {
-//            return formatArray(arg);
-//        }
-//
-//        // Для коллекций
-//        if (arg instanceof java.util.Collection) {
-//            return formatCollection((java.util.Collection<?>) arg);
-//        }
-//
-//        // Для Map
-//        if (arg instanceof java.util.Map) {
-//            return formatMap((java.util.Map<?, ?>) arg);
-//        }
-//
-//        // Для строк - ограничиваем длину
-//        if (arg instanceof String) {
-//            String str = (String) arg;
-//            return str.length() > 100 ? str.substring(0, 100) + "..." : str;
-//        }
-//
-//        return arg.toString();
-//    }
-//
-//    private String formatArray(Object array) {
-//        if (array instanceof Object[]) {
-//            return java.util.Arrays.toString((Object[]) array);
-//        } else if (array instanceof int[]) {
-//            return java.util.Arrays.toString((int[]) array);
-//        } else if (array instanceof long[]) {
-//            return java.util.Arrays.toString((long[]) array);
-//        } else if (array instanceof double[]) {
-//            return java.util.Arrays.toString((double[]) array);
-//        } else if (array instanceof boolean[]) {
-//            return java.util.Arrays.toString((boolean[]) array);
-//        } else if (array instanceof char[]) {
-//            return java.util.Arrays.toString((char[]) array);
-//        } else if (array instanceof byte[]) {
-//            return java.util.Arrays.toString((byte[]) array);
-//        } else if (array instanceof float[]) {
-//            return java.util.Arrays.toString((float[]) array);
-//        } else {
-//            return array.toString();
-//        }
-//    }
-//
-//    private String formatCollection(java.util.Collection<?> collection) {
-//        return "Collection[size=" + collection.size() + "] " + collection.toString();
-//    }
-//
-//    private String formatMap(java.util.Map<?, ?> map) {
-//        return "Map[size=" + map.size() + "] " + map.toString();
-//    }
 }
