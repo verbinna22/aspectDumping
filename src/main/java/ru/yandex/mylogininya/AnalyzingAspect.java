@@ -783,7 +783,7 @@ public class AnalyzingAspect {
 //        }
 //    }
 
-    @Around("execution(* com.example.service.*.*(..))")
+    @Around("specificMethods()")
     public Object analyzeAround(ProceedingJoinPoint joinPoint) throws Throwable {
         StringBuilder dump = new StringBuilder();
 
