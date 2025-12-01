@@ -8,11 +8,9 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.List;
+import java.util.*;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Aspect
 public class AnalyzingAspect {
@@ -655,7 +653,10 @@ public class AnalyzingAspect {
 
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
 //        System.out.print("*");
-        String methodName = signature.getName();
+        String methodName = signature.getName()
+        + "(" + Arrays.stream(signature.getParameterTypes())
+                .map(Class::getCanonicalName)
+                .collect(Collectors.joining(",")) + ")";
         String className = joinPoint.getSignature().getDeclaringTypeName();
         Object[] args = joinPoint.getArgs();
         String classMethodStr = className + "::" + methodName + "\n";
