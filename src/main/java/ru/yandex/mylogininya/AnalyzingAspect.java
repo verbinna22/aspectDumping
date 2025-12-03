@@ -657,7 +657,7 @@ public class AnalyzingAspect {
         + "(" + Arrays.stream(signature.getParameterTypes())
                 .map(Class::getCanonicalName)
                 .collect(Collectors.joining(",")) + ")";
-        String className = joinPoint.getSignature().getDeclaringTypeName();
+        String className = signature.getDeclaringTypeName();
         Object[] args = joinPoint.getArgs();
         String classMethodStr = className + "::" + methodName + "\n";
         boolean needLog = true;
