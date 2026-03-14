@@ -26,7 +26,11 @@ public class AnalyzingAspect {
         List<String> baseTypes = new ArrayList<>();
         List<String> fieldTypes = new ArrayList<>();
         IdentityHashMap<Object, Boolean> visited = new IdentityHashMap<>();
-        subfields.add(o);
+        if (o.getClass().isPrimitive()) {
+            subfields.add(null);
+        } else {
+            subfields.add(o);
+        }
         subfieldDepth.add(0);
         fieldNames.add("object");
         baseTypes.add("-");
